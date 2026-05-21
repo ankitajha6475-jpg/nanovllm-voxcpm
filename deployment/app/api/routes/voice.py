@@ -61,10 +61,10 @@ def _save_metadata(custom_voices_dir: str, metadata: dict[str, dict[str, Any]]) 
         json.dump(metadata, f, indent=2, ensure_ascii=False)
 
 
-def _voice_hash(custom_name: str, text: str, wav_bytes: bytes) -> str:
+def _voice_hash(custom_name: str, text: str | None, wav_bytes: bytes) -> str:
     h = hashlib.sha256()
     h.update(custom_name.encode("utf-8"))
-    h.update(text.encode("utf-8"))
+    h.update((text or "").encode("utf-8"))
     h.update(wav_bytes)
     return h.hexdigest()[:16]
 
@@ -134,7 +134,7 @@ async def upload_voice(
     server: Any = Depends(get_server),
     file: UploadFile = File(..., description="WAV audio file"),
     customName: str = Form(..., description="Human-readable voice name"),
-    text: str = Form(..., description="Reference transcript text"),
+    text: str | None = Form(default=None, description="Reference transcript text"),
 ) -> VoiceUploadResponse:
     cfg = getattr(request.app.state, "cfg", None)
     voices_dir = cfg.voice_storage.custom_voices_dir
@@ -161,7 +161,7 @@ async def upload_voice(
     metadata = _load_metadata(voices_dir)
     metadata[vhash] = {
         "customName": customName,
-        "text": text,
+        "text": text or "",
         "createTime": int(time.time()),
     }
     _save_metadata(voices_dir, metadata)
@@ -270,12 +270,19 @@ async def speech(
             raise HTTPException(status_code=404, detail=f"Voice latents file missing: {voice}")
 
         with open(latents_path, "rb") as f:
-            prompt_latents = f.read()
+            loaded_latents = f.read()
 
         voice_info = metadata[vhash]
         prompt_text = voice_info.get("text", "")
-        if not prompt_text:
-            raise HTTPException(status_code=400, detail=f"Voice {voice} has no reference transcript")
+        if prompt_text:
+            # Hi-Fi Cloning (Ultimate): use both prompt/ref latents & transcript
+            prompt_latents = loaded_latents
+            ref_audio_latents = loaded_latents
+        else:
+            # Controllable Voice Cloning: only reference audio latents, omit prompt text/latents
+            prompt_latents = None
+            prompt_text = ""
+            ref_audio_latents = loaded_latents
     else:
         raise HTTPException(
             status_code=400,
