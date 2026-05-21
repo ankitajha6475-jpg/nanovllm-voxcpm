@@ -181,6 +181,7 @@ def test_info_reflects_runtime_lora_disable_without_reloading_model(app):
             mp3=client.app.state.cfg.mp3,
             server_pool=client.app.state.cfg.server_pool,
             lora=None,
+            voice_storage=client.app.state.cfg.voice_storage,
         )
         r = client.get("/info")
         assert r.status_code == 200
@@ -225,6 +226,7 @@ def test_register_lora_rejects_when_runtime_lora_disabled(app):
             mp3=client.app.state.cfg.mp3,
             server_pool=client.app.state.cfg.server_pool,
             lora=None,
+            voice_storage=client.app.state.cfg.voice_storage,
         )
         r = client.post("/loras", json={"name": "demo", "path": "/tmp/demo"})
         assert r.status_code == 400

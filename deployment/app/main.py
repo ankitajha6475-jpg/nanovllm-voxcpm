@@ -30,6 +30,10 @@ def create_app() -> FastAPI:
                 "name": "generation",
                 "description": "Text-to-speech generation (streaming MP3).",
             },
+            {
+                "name": "voice",
+                "description": "SiliconFlow-compatible voice management and speech generation.",
+            },
         ],
         lifespan=build_lifespan(cfg),
     )

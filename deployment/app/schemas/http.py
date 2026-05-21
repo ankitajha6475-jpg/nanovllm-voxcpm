@@ -171,3 +171,51 @@ class GenerateRequest(BaseModel):
     max_generate_length: int = Field(2000, ge=1, description="Maximum number of model generation steps.")
     temperature: float = Field(1.0, ge=0.0, description="Sampling temperature.")
     cfg_value: float = Field(1.5, ge=0.0, description="Classifier-free guidance scale.")
+
+
+# ── Voice Management (SiliconFlow-compatible) ──────────────────────────
+
+
+class VoiceItem(BaseModel):
+    """A single voice entry in the voice list."""
+
+    uri: str = Field(..., description="Voice identifier (e.g. 'custom:voxcpm-<hash>' or preset name).")
+    customName: str = Field(..., description="Human-readable voice name.")
+    text: str = Field("", description="Reference transcript text (empty for presets).")
+    model: str = Field("FunAudioLLM/CosyVoice2-0.5B", description="Model identifier for compatibility.")
+    createTime: int = Field(..., description="Unix timestamp of voice creation.")
+
+
+class VoiceListResponse(BaseModel):
+    """Response body for GET /audio/voice/list."""
+
+    result: list[VoiceItem] = Field(default_factory=list)
+    data: list[VoiceItem] = Field(default_factory=list)
+
+
+class VoiceUploadResponse(BaseModel):
+    """Response body for POST /uploads/audio/voice."""
+
+    uri: str = Field(..., description="Assigned voice identifier.")
+
+
+class VoiceDeleteRequest(BaseModel):
+    """Request body for POST /audio/voice/deletions."""
+
+    uri: str = Field(..., description="Voice identifier to delete.")
+
+
+class VoiceDeleteResponse(BaseModel):
+    """Response body for POST /audio/voice/deletions."""
+
+    uri: str = Field(..., description="Deleted voice identifier.")
+
+
+class SpeechRequest(BaseModel):
+    """Request body for POST /audio/speech (OpenAI/SiliconFlow-compatible)."""
+
+    model: str = Field("FunAudioLLM/CosyVoice2-0.5B", description="Model identifier (ignored, for compatibility).")
+    input: str = Field(..., description="Text to synthesize.")
+    voice: str = Field(..., description="Voice preset name or custom voice URI (e.g. 'alex' or 'custom:voxcpm-<hash>').")
+    response_format: str = Field("mp3", description="Audio output format (only 'mp3' is supported).")
+    speed: float = Field(1.0, ge=0.25, le=4.0, description="Playback speed multiplier (ignored).")

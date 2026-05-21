@@ -11,18 +11,18 @@ readme = "README.md"
 description = "VoxCPM inference engine based on Nano-vLLM"
 requires-python = ">=3.10,<3.13"
 dependencies = [
-    "torch>=2.5.0,!=2.6.*",
-    "triton>=3.0.0",
+    "torch==2.5.1",
+    "torchvision==0.20.1",
+    "torchaudio==2.5.1",
+    "flash-attn==2.7.0.post2",
     "transformers>=4.51.0",
     "xxhash",
-    "torchaudio",
     "tqdm",
     "numpy",
     "librosa",
     "pydantic",
-    "flash-attn",
     "soundfile>=0.13.1",
-    "torchcodec",
+    "fastapi[standard]",
 ]
 
 [project.urls]
@@ -86,6 +86,16 @@ module = [
     "nanovllm_voxcpm.models.voxcpm2.*",
 ]
 ignore_errors = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu124" }
+torchvision = { index = "pytorch-cu124" }
+torchaudio = { index = "pytorch-cu124" }
+flash-attn = { url = "https://github.com/Dao-AILab/flash-attention/releases/download/v2.7.0.post2/flash_attn-2.7.0.post2+cu12torch2.5cxx11abiFALSE-cp312-cp312-linux_x86_64.whl" }
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
 
 [tool.uv.extra-build-dependencies]
 flash-attn = [

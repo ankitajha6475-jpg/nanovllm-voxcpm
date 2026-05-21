@@ -112,11 +112,17 @@ class MaterializedRuntimeLoRAConfig:
 
 
 @dataclass(frozen=True)
+class VoiceStorageConfig:
+    custom_voices_dir: str
+
+
+@dataclass(frozen=True)
 class ServiceConfig:
     model_path: str
     mp3: Mp3Config
     server_pool: ServerPoolStartupConfig
     lora: RuntimeLoRAConfig | None
+    voice_storage: VoiceStorageConfig
 
 
 def load_config() -> ServiceConfig:
@@ -189,6 +195,9 @@ def load_config() -> ServiceConfig:
     if any(d < 0 for d in pool_devices):
         raise RuntimeError("NANOVLLM_SERVERPOOL_DEVICES entries must be >= 0")
 
+    default_voices_dir = os.path.join(os.path.dirname(model_path), "custom_voices")
+    custom_voices_dir = os.environ.get("NANOVLLM_CUSTOM_VOICES_DIR", default_voices_dir)
+
     return ServiceConfig(
         model_path=model_path,
         mp3=Mp3Config(bitrate_kbps=mp3_bitrate_kbps, quality=mp3_quality),
@@ -201,6 +210,7 @@ def load_config() -> ServiceConfig:
             devices=pool_devices,
         ),
         lora=runtime_lora_config,
+        voice_storage=VoiceStorageConfig(custom_voices_dir=custom_voices_dir),
     )
 
 
